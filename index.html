@@ -11,7 +11,7 @@
   <span class="header-note">消费者调查 · 信息了解环节</span>
 </header>
 <main class="container search-home">
-  <p class="test-banner">Supabase 联调测试版：仅用于研究者测试，请勿向正式受访者发放。</p>
+  <p class="test-banner">问卷跳转与Supabase联调测试版：仅供研究者测试，请勿向正式受访者发放。</p>
   <p id="status-message" class="status-message" hidden></p>
   <section class="intro search-intro">
     <p class="eyebrow">INFORMATION SEARCH</p>
@@ -95,7 +95,12 @@
     const target=new URL(category+'.html',location.href);
     target.searchParams.set('q',query);
     const rid=new URLSearchParams(location.search).get('rid');
-    if(rid)target.searchParams.set('rid',rid);
+    const incoming=new URLSearchParams(location.search);
+    const uuid=incoming.get('uuid');
+    const state=incoming.get('state');
+    if(uuid!==null){target.searchParams.delete('rid');target.searchParams.set('uuid',uuid);}
+    else if(rid)target.searchParams.set('rid',rid);
+    if(state!==null)target.searchParams.set('state',state);
     location.assign(target.toString());
   }
   document.getElementById('search-submit').addEventListener('click',search);
