@@ -3,22 +3,36 @@
   'use strict';
   const C = window.BGROUP_CONFIG || {};
   const params = new URLSearchParams(location.search);
-  const RID = params.get('rid');
+  // Survey-provider contract: accept uuid and state on entry, preserve both on return.
+  // Backend column remains `rid` to avoid a database migration.
+  const inboundUUID = params.get('uuid');
+  const inboundState = params.get('state');
+  const legacyRID = params.get('rid');
+  const RID = inboundUUID !== null ? inboundUUID : legacyRID;
   const RID_OK = typeof RID === 'string' && /^[A-Za-z0-9_-]{6,100}$/.test(RID);
+  const PARAMS_OK = !(inboundUUID !== null && legacyRID !== null && inboundUUID !== legacyRID);
+  // `state` is an opaque redirect token. It is never sent to Supabase.
+  const STATE_OK = inboundState === null || (inboundState.length > 0 && inboundState.length <= 2048);
+  const INBOUND_OK = PARAMS_OK && STATE_OK;
   function uid() {
     if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c==='x'?r:(r&0x3|0x8)).toString(16); });
   }
   const demoId = 'DEMO_' + uid().replace(/-/g, '').slice(0,16);
-  const rid = RID_OK ? RID : (C.demoMode ? demoId : null);
-  const STORAGE_KEY = 'bgroup-v3:' + (rid || 'invalid');
+  const rid = RID_OK && INBOUND_OK ? RID : (C.demoMode && INBOUND_OK ? demoId : null);
+  const STORAGE_KEY = 'bgroup-v9:' + (rid || 'invalid');
   let busy = false;
 
   function storageRead() { try { return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null'); } catch (_) { return null; } }
   function storageSave(s) { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
-  function fresh() { return { rid, visit_id: uid(), started_at: new Date().toISOString(), events: [], completed: false, result: null }; }
+  function fresh() { return { rid, survey_uuid: inboundUUID, survey_state: inboundState, visit_id: uid(), started_at: new Date().toISOString(), events: [], completed: false, result: null }; }
   let state = storageRead();
   if (!state || state.rid !== rid) { state = fresh(); storageSave(state); }
+  // A fresh entry link may carry updated state for the same respondent.
+  // Navigating internally without query parameters reuses the session copy.
+  if (inboundUUID !== null && INBOUND_OK && RID_OK) state.survey_uuid = inboundUUID;
+  if (inboundState !== null && STATE_OK) state.survey_state = inboundState;
+  storageSave(state);
   function add(type, details = {}) {
     state.events.push({ event_id: uid(), type, at: new Date().toISOString(), ...details });
     storageSave(state);
@@ -37,10 +51,12 @@
     return d;
   }
   function validateSetup() {
-    if (!rid) throw new Error('缺少有效的受访者编号 rid。请从Qualtrics专用链接进入。');
+    if (!INBOUND_OK) throw new Error('跳转参数不合法：uuid与rid不一致，或state无效。');
+    if (!rid) throw new Error('缺少有效的受访者编号 uuid。请从问卷公司提供的专用链接进入。');
+    if (!C.testMode && !C.demoMode && (!state.survey_uuid || !state.survey_state)) throw new Error('正式问卷需要同时传入uuid和state。');
     if (!C.demoMode) {
       if (!/^https:\/\/[A-Za-z0-9.-]+\.supabase\.co\/functions\/v1\/bgroup-ingest$/.test(C.apiUrl || '')) throw new Error('未配置正确的Supabase Edge Function地址。');
-      if (!C.testMode && !/^https:\/\/[A-Za-z0-9.-]+\.qualtrics\.com\/jfe\/form\/SV_[A-Za-z0-9]+/.test(C.surveyReturnUrl||'')) throw new Error('请配置Qualtrics第二份问卷的正式链接。');
+      if (!C.testMode && !approvedReturnUrl()) throw new Error('尚未设置可信的问卷返回地址，请联系研究人员。');
     }
   }
   async function sync(finalize = false, silent = false) {
@@ -70,13 +86,46 @@
     if(target){target.textContent=message;target.hidden=false;target.setAttribute('role','alert');}
     else alert(message);
   }
+  function approvedReturnUrl() {
+    // The return address comes only from researcher-controlled config, NEVER from a URL parameter.
+    try {
+      const u = new URL(C.surveyReturnUrl || '');
+      return u.protocol === 'https:' && Boolean(u.hostname) && !u.username && !u.password;
+    } catch (_) { return false; }
+  }
+  function buildSurveyReturnUrl() {
+    if (!approvedReturnUrl()) throw new Error('尚未配置问卷返回地址。');
+    if (!state.survey_uuid || !state.survey_state) throw new Error('当前链接缺少uuid或state，无法返回问卷。');
+    if (!state.result || !state.completed) throw new Error('访问记录尚未保存，不能返回问卷。');
+    const u = new URL(C.surveyReturnUrl);
+    const r = state.result;
+    // Provider contract: numeric groupb, and ONLY the three requested return values.
+    const groupMapping = {B1:'1', B2:'2', B3:'3', B4:'4'};
+    const groupb = groupMapping[r.group_type];
+    if (!groupb) throw new Error('服务端分组结果无效，无法返回问卷。');
+    const values = {
+      uuid: state.survey_uuid,
+      state: state.survey_state,
+      groupb
+    };
+    for (const [k,v] of Object.entries(values)) u.searchParams.set(k,v);
+    return u.toString();
+  }
   function appendRidToInternalLinks() {
     // RID stays in address bar when linking between pages, including on refresh.
     if (!rid) return;
     for(const a of document.querySelectorAll('a[href]')){
       const u=new URL(a.getAttribute('href'),location.href);
       if(u.origin===location.origin && u.pathname.endsWith('.html')){
-        u.searchParams.set('rid',rid);a.href=u.toString();
+        // Provider-supplied uuid and state survive homepage/detail/finish navigation.
+        if(state.survey_uuid !== null && state.survey_uuid !== undefined) {
+          u.searchParams.delete('rid');
+          u.searchParams.set('uuid',state.survey_uuid);
+        } else {
+          u.searchParams.set('rid',rid);
+        }
+        if(state.survey_state !== null && state.survey_state !== undefined) u.searchParams.set('state',state.survey_state);
+        a.href=u.toString();
       }
     }
   }
@@ -122,18 +171,23 @@
       try {
         validateSetup();
         if(!state.completed || !state.result) {add('experiment_complete');await sync(true);}
-        button.disabled=false;button.textContent=C.testMode?'查看数据库保存结果':(C.demoMode?'查看演示结果':'继续Qualtrics问卷 →');
+        button.disabled=false;
+        button.textContent = C.demoMode ? '查看演示结果' : (approvedReturnUrl() && state.survey_uuid && state.survey_state ? '返回问卷，继续作答 →' : '查看数据库保存结果');
+        if (!C.demoMode && !approvedReturnUrl()) {
+          const note=document.getElementById('return-note');
+          if(note) note.textContent='目前尚未配置问卷公司返回地址。测试记录已保存，但暂不能自动跳回问卷。';
+        }
       }catch(e){button.disabled=false;button.textContent='重新尝试保存';errorBox('未能保存访问记录，请检查网络后重试。'+e.message);}
       finally{busy=false;}
     }
     button.addEventListener('click',async()=>{
       if(!state.completed){await finalize();return;}
-      if(C.demoMode || C.testMode){alert((C.testMode?'Supabase 已保存结果：':'演示结果：')+JSON.stringify(state.result,null,2));return;}
-      const u=new URL(C.surveyReturnUrl);
-      const r=state.result;
-      const values={rid:r.rid,bgroup:r.group_type,info1_viewed:String(Number(r.info1_viewed)),info2_viewed:String(Number(r.info2_viewed)),info1_seconds:String(r.info1_duration),info2_seconds:String(r.info2_duration),bgroup_status:'complete'};
-      for(const [k,v] of Object.entries(values))u.searchParams.set(k,v);
-      location.assign(u.toString());
+      if(C.demoMode || !approvedReturnUrl() || !state.survey_uuid || !state.survey_state) {
+        alert((C.demoMode?'演示结果：':'Supabase 已保存结果：') + JSON.stringify(state.result,null,2));
+        return;
+      }
+      // For provider integration testing, enable surveyReturnUrl even while testMode=true.
+      location.assign(buildSurveyReturnUrl());
     });
     await finalize();
   }
