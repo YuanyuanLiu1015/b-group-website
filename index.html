@@ -11,7 +11,6 @@
   <span class="header-note">消费者调查 · 信息了解环节</span>
 </header>
 <main class="container search-home">
-  <p class="test-banner">问卷跳转与Supabase联调测试版：仅供研究者测试，请勿向正式受访者发放。</p>
   <p id="status-message" class="status-message" hidden></p>
   <section class="intro search-intro">
     <p class="eyebrow">INFORMATION SEARCH</p>
@@ -60,6 +59,14 @@
 <script>
 (function(){
   if(window.BGroup) window.BGroup.init();
+  // 正式调查只接受问卷公司传入的uuid和state。缺少时禁止提交搜索或跳过。
+  const entry=new URLSearchParams(location.search);
+  const validEntry=Boolean(entry.get('uuid') && entry.get('state'));
+  if(!validEntry){
+    document.getElementById('search-submit').disabled=true;
+    document.getElementById('skip-search').setAttribute('aria-disabled','true');
+    document.getElementById('skip-search').addEventListener('click',e=>e.preventDefault());
+  }
   const input=document.getElementById('search-query');
   const status=document.getElementById('status-message');
   function message(text){status.textContent=text;status.hidden=false;status.setAttribute('role','alert');}
