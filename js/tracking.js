@@ -159,37 +159,60 @@
     if(!document.hidden)begin();
   }
   async function complete() {
-    const button=document.getElementById('continue');
-    if(!button)return;
-    button.disabled=true;
-    button.textContent='正在保存访问记录…';
-    const demo=document.getElementById('demo-note');
-    if(demo && C.demoMode)demo.textContent='演示模式：记录仅存于本浏览器，不会上传研究数据库。';
-    if(demo && C.testMode)demo.textContent='联调模式：本次测试数据会真实保存到 Supabase。请勿使用真实受访者信息。';
-    async function finalize() {
-      if(busy)return;busy=true;button.disabled=true;button.textContent='正在保存访问记录…';
+    const note = document.getElementById('return-note');
+    const retry = document.getElementById('retry-return');
+    const status = document.getElementById('status-message');
+
+    function setStatus(message) {
+      if (status) {
+        status.textContent = message;
+        status.hidden = false;
+        status.setAttribute('role', 'alert');
+      }
+    }
+
+    function setBusy(isBusy) {
+      if (retry) {
+        retry.hidden = isBusy;
+        retry.disabled = isBusy;
+      }
+      if (note) {
+        note.textContent = isBusy
+          ? '请稍候，系统正在保存您的信息浏览记录。'
+          : '暂时无法自动返回问卷，请检查网络后点击下方按钮重试。';
+      }
+    }
+
+    async function finalizeAndReturn() {
+      if (busy) return;
+      busy = true;
+      setBusy(true);
+      if (status) status.hidden = true;
+
       try {
         validateSetup();
-        if(!state.completed || !state.result) {add('experiment_complete');await sync(true);}
-        button.disabled=false;
-        button.textContent = C.demoMode ? '查看演示结果' : (approvedReturnUrl() && state.survey_uuid && state.survey_state ? '返回问卷，继续作答 →' : '查看数据库保存结果');
-        if (!C.demoMode && !approvedReturnUrl()) {
-          const note=document.getElementById('return-note');
-          if(note) note.textContent='目前尚未配置问卷公司返回地址。测试记录已保存，但暂不能自动跳回问卷。';
+
+        // Reuse an already-finalized session on refresh; otherwise ask the server
+        // to persist events and calculate the authoritative B1-B4 assignment.
+        if (!state.completed || !state.result) {
+          add('experiment_complete');
+          await sync(true);
         }
-      }catch(e){button.disabled=false;button.textContent='重新尝试保存';errorBox('未能保存访问记录，请检查网络后重试。'+e.message);}
-      finally{busy=false;}
-    }
-    button.addEventListener('click',async()=>{
-      if(!state.completed){await finalize();return;}
-      if(C.demoMode || !approvedReturnUrl() || !state.survey_uuid || !state.survey_state) {
-        alert((C.demoMode?'演示结果：':'Supabase 已保存结果：') + JSON.stringify(state.result,null,2));
-        return;
+
+        const returnUrl = buildSurveyReturnUrl();
+        // Replace the transient processing page in browser history.
+        location.replace(returnUrl);
+      } catch (e) {
+        setBusy(false);
+        setStatus('记录保存或问卷跳转暂未成功。请不要关闭页面，检查网络后点击“重新尝试”。' +
+          (e && e.message ? '（' + e.message + '）' : ''));
+      } finally {
+        busy = false;
       }
-      // For provider integration testing, enable surveyReturnUrl even while testMode=true.
-      location.assign(buildSurveyReturnUrl());
-    });
-    await finalize();
+    }
+
+    if (retry) retry.addEventListener('click', finalizeAndReturn);
+    await finalizeAndReturn();
   }
   window.BGroup={init,startView,logClick,logSearch,complete,derive};
 })();
