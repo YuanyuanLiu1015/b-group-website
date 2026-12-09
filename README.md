@@ -1,4 +1,4 @@
-# B组 ：问卷公司 uuid / state / groupb 双向联调版
+# B组 V9.1：问卷公司 uuid / state / groupb 双向联调版
 
 ## 问卷公司提供的回跳协议
 
@@ -9,7 +9,7 @@
 
 `groupb` 对应关系：B1=1、B2=2、B3=3、B4=4。`uuid` 作为数据库原有 `rid` 字段保存，便于匹配；`state` 只用于跳转，不写数据库。
 
-## 替换文件
+## 替换文件（从已经通过B1~B4测试的V8或V9更新）
 
 * 仓库根目录：`index.html`、`finish.html`
 * `js/`：`config.js`、`tracking.js`
