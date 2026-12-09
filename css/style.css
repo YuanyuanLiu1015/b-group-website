@@ -66,3 +66,26 @@
 }
 
 .test-banner{margin:24px 0 -20px;border:1px solid #ead9a4;border-radius:10px;padding:10px 15px;background:#fff9e7;color:#785b24;font-size:13px}
+
+
+/* V12 approved interface refinements */
+.brand{font-size:16px}
+.button{font-size:15px;font-weight:800;letter-spacing:.1px;padding:13px 20px}
+.search-submit-row .button,.skip-panel .button{font-size:19px;font-weight:800}
+.continue-browsing{margin:34px 0 18px;padding:18px 20px;background:#eef4ef;border:1px solid #dce8de;border-radius:13px}
+.continue-browsing h2{margin:0 0 6px;font-size:19px;font-weight:800;color:var(--ink)}
+.continue-browsing p{margin:0;color:#617168;font-size:14px;line-height:1.85}
+.page-actions{align-items:center;flex-wrap:wrap}
+.auto-return{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:40px;padding-bottom:40px}
+.auto-return h1{font-size:22px;margin:18px 0 8px}
+.auto-return>p{color:var(--muted);font-size:14px}
+.processing-mark{width:34px;height:34px;border:3px solid #dce9df;border-top-color:var(--green);border-radius:50%;animation:bgroup-spin .8s linear infinite}
+@keyframes bgroup-spin{to{transform:rotate(360deg)}}
+.auto-return .status-message{max-width:680px;text-align:left}
+.auto-return .button{margin-top:14px}
+@media(max-width:700px){
+  .continue-browsing{padding:15px}
+  .continue-browsing h2{font-size:17px}
+  .page-actions{flex-direction:column}
+  .page-actions .button{width:100%}
+}
