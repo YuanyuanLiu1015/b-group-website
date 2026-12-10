@@ -1,4 +1,4 @@
-# B组 V9.1：问卷公司 uuid / state / groupb 双向联调版
+# B组 V13：信息查询首页视觉修订版（保留原分组与回传逻辑）
 
 ## 问卷公司提供的回跳协议
 
@@ -11,9 +11,9 @@
 
 ## 替换文件（从已经通过B1~B4测试的V8或V9更新）
 
-* 仓库根目录：`index.html`、`finish.html`
+* 仓库根目录：`index.html`、`info1.html`、`info2.html`、`finish.html`
 * `js/`：`config.js`、`tracking.js`
-* 不改原始五张图片、`info1.html`、`info2.html`、CSS、Supabase SQL / Edge Function。
+* 本次调整首页布局、公共样式及详情页顶部标题；保留原始图片、`finish.html`、`js/config.js`、`js/tracking.js`、Supabase SQL / Edge Function和分组回传逻辑。
 
 ## 先用虚拟编号联调
 

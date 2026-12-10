@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="羊肉养殖方式：舍饲圈养、传统草地放牧和光伏场区放牧"><title>羊肉养殖方式｜羊肉产品信息查询</title>
+<meta name="description" content="羊肉养殖方式：舍饲圈养、传统草地放牧和光伏场区放牧"><title>羊肉养殖方式｜信息查询</title>
 <link rel="stylesheet" href="css/style.css"><style>
 .source-copy{font-size:15px;line-height:2.05;color:#4b5d53;margin:12px 0 18px}
 .research-section{margin:30px 0}
@@ -14,8 +14,63 @@
 .research-article p{margin:0;font-size:14px;line-height:2;color:#53635a}
 .research-notice{padding:16px 18px;background:#f3f7f3;border-radius:12px;margin:24px 0;font-size:14px;line-height:1.95;color:#596b60}
 @media(max-width:700px){.research-grid{grid-template-columns:1fr;gap:18px}.research-photo{height:auto;aspect-ratio:16/10}.research-article{padding:15px}}
+
+/* V14: shared bottom prompt and centered navigation buttons on info pages */
+.continue-browsing{
+  margin:34px 0 0;
+  padding:20px 26px;
+  background:#eef4ef;
+  border:1px solid #dce8de;
+  border-radius:16px;
+}
+.continue-browsing h2{
+  margin:0 0 6px;
+  font-size:20px;
+  line-height:1.45;
+  font-weight:800;
+  color:#20372b;
+}
+.continue-browsing p{
+  margin:0;
+  color:#617168;
+  font-size:15px;
+  line-height:1.85;
+}
+.page-actions{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:16px;
+  flex-wrap:wrap;
+  margin:24px 0 0;
+}
+.page-actions .button{
+  min-width:250px;
+  min-height:64px;
+  padding:15px 26px;
+  border-radius:12px;
+  font-size:17px;
+  font-weight:800;
+}
+.page-actions .button-outline{
+  border:1px solid #cbded0;
+  color:#315f48;
+  background:#fff;
+}
+.page-actions .button-blue{
+  background:#e8f0f5;
+  color:#315f7e;
+}
+@media(max-width:700px){
+  .continue-browsing{padding:17px 18px;margin-top:28px}
+  .continue-browsing h2{font-size:18px}
+  .continue-browsing p{font-size:13px}
+  .page-actions{flex-direction:column;gap:12px;margin-top:18px}
+  .page-actions .button{width:100%;min-width:0;min-height:56px;font-size:15px}
+}
+
 </style></head><body>
-<header class="site-header"><a class="brand" href="index.html"><span class="brand-mark">羊</span><span>羊肉产品信息查询<small>LAMB PRODUCT INFORMATION</small></span></a><a class="header-back" href="index.html">← 返回搜索首页</a></header>
+<header class="site-header"><a class="brand" href="index.html"><span>信息查询<small>INFORMATION SEARCH</small></span></a><a class="header-back" href="index.html">← 返回搜索首页</a></header>
 <main class="container detail"><p class="eyebrow">INFORMATION 01 · PRODUCTION SYSTEM</p><h1>羊肉养殖方式</h1>
 <p class="lead">本页介绍舍饲圈养、传统草地放牧和光伏场区放牧三种方式。</p><p class="reading-note">本页面浏览时长将被记录。您可以根据需要阅读，并随时返回搜索首页，无需等待。</p>
 
@@ -30,11 +85,11 @@
 <section class="research-section"><h2>不同养殖方式的比较</h2><p class="source-copy">舍饲圈养、传统草地放牧与光伏场区放牧的主要差异在于羊只饲养环境、活动方式以及是否与合规光伏设施共用场区。光伏板形成的遮阴可能改变局部光照和热环境，遮荫减轻了羊只夏季的炎热应激，而宰前应激状态会通过宰后肌肉变化影响肉质，现有研究表明遮荫条件下饲养的羊肉保水性更好（烹饪时出水更少）、肉色更亮更红、嫩度有所改善；舍饲圈养羊肉的品质则主要取决于饲草料配比与圈舍环境控制水平。三种方式生产的羊肉均经过相同的检验检疫程序。</p></section>
 
 <section class="continue-browsing" aria-label="继续了解其他信息">
-  <h2>还想了解其他羊肉产品信息吗？</h2>
-  <p>您可以返回信息查询首页，继续了解另一类信息；也可以结束信息浏览，返回问卷继续作答。</p>
+  <h2>还想了解其他信息吗？</h2>
+  <p>您可以返回首页了解其他信息，或选择完成问卷。</p>
 </section>
 <div class="page-actions">
-  <a class="button button-outline" href="index.html">返回首页，了解其他信息 →</a>
+  <a class="button button-outline" href="index.html">返回首页了解其他信息 →</a>
   <a class="button button-blue" href="finish.html">结束浏览，继续问卷 →</a>
 </div></main>
 <footer>消费者调查 · 信息仅用于本研究</footer><script src="js/config.js"></script><script src="js/tracking.js"></script><script>window.BGroup.startView('info1');</script></body></html>
